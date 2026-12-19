@@ -17,9 +17,14 @@ coarse-to-fine fill network. A three-block invertible affine `StemFlow` acts on
 the five waveform phases before the chart; this is the trainable anti-imaging
 stem used by the flagship.
 
-Because decode predicts only discarded chart coordinates and then applies the
-exact inverse chart, integer codes are stable under decode/re-encode:
-`encode(decode(codes)) == codes` within the audited fp32 numerical margin.
+In exact arithmetic, `encode(decode(codes)) == codes` for every valid code
+stream. The chart is bijective and the quantizer fixes its reconstruction
+lattice, so recovery is independent of how accurately the decoder predicts
+the discarded coordinates.
+
+The released fp32 codec recovered every code across all 1,620 evaluation
+streams, but a separate stress test found counterexamples
+([paper, Appendix K.9](https://arxiv.org/abs/2608.05727v3)).
 
 ![LILAC architecture](docs/lilac-architecture.svg)
 
@@ -39,8 +44,8 @@ uv run infer.py --checkpoint checkpoints/lilac_swa10.pt \
   --input in.wav --output out.wav
 ```
 
-The `--cycles` flag runs the idempotence demo: decode → re-encode `K` times,
-printing whether each cycle's integer codes are bit-exact against cycle 1.
+The `--cycles K` option runs K passes in memory and compares each cycle's
+integer codes with those from cycle 1 before PCM16 export.
 
 ```bash
 uv run infer.py --checkpoint checkpoints/lilac_swa10.pt \
